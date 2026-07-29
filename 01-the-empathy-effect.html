@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Empathy Effect — Decoded</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F6F3EC;
+    --panel: #FFFFFF;
+    --ink: #1B2430;
+    --ink-soft: #6B7280;
+    --rule: #DEDACF;
+    --confirmed: #2F6F62;
+    --uncertain: #C4622D;
+    --uncertain-dim: #F5E6DB;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+  }
+  .stage {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+  }
+
+  .kicker {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-family: 'Source Serif 4', serif;
+    font-weight: 700;
+    font-size: clamp(26px, 5vw, 36px);
+    line-height: 1.15;
+    margin: 0 0 8px;
+  }
+
+  .hook {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin: 0 0 28px;
+    max-width: 480px;
+  }
+
+  /* PANEL */
+  .panel {
+    background: var(--panel);
+    border: 1.5px solid var(--ink);
+    position: relative;
+  }
+
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .stage-plot {
+    position: relative;
+    height: 240px;
+    padding: 24px 24px 0;
+  }
+
+  .axis-line {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 56px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .bars-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    height: 184px;
+    position: relative;
+  }
+
+  .bar-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    width: 30%;
+    cursor: pointer;
+  }
+
+  .bar-stack {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 100%;
+  }
+
+  .bar {
+    width: 34px;
+    background: var(--confirmed);
+    height: 0px;
+    transition: height 0.7s cubic-bezier(0.22,1,0.36,1), opacity 0.3s ease;
+  }
+
+  .bar-replication {
+    width: 34px;
+    background: repeating-linear-gradient(45deg, var(--uncertain), var(--uncertain) 4px, transparent 4px, transparent 8px);
+    border: 1.5px dashed var(--uncertain);
+    height: 0px;
+    opacity: 0;
+    transition: height 0.7s cubic-bezier(0.22,1,0.36,1), opacity 0.4s ease;
+  }
+
+  .bar-replication.show { opacity: 1; }
+
+  .bar-label {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 10px;
+    text-align: center;
+  }
+
+  .bar-unit.dimmed .bar { opacity: 0.35; }
+
+  /* Guess gate overlay */
+  .gate {
+    position: absolute;
+    inset: 0;
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    text-align: center;
+    padding: 20px;
+    transition: opacity 0.4s ease;
+  }
+  .gate.hidden { opacity: 0; pointer-events: none; }
+
+  .gate-q {
+    font-family: 'Source Serif 4', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 18px;
+    max-width: 340px;
+    color: var(--ink);
+  }
+
+  .gate-btns { display: flex; gap: 10px; }
+
+  .gate-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 10px 16px;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .gate-btn:hover { background: var(--ink); color: var(--paper); }
+
+  /* Callout on bar click */
+  .callout {
+    padding: 14px 18px;
+    border-top: 1px solid var(--rule);
+    font-size: 13px;
+    color: var(--ink);
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+  }
+  .callout .accent { color: var(--confirmed); font-weight: 600; }
+  .callout .accent.rep { color: var(--uncertain); }
+
+  /* Toggle */
+  .toggle-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-top: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .toggle-text { font-size: 12px; }
+  .switch {
+    width: 40px; height: 22px;
+    background: var(--rule);
+    border-radius: 11px;
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .switch.on { background: var(--uncertain); }
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--panel);
+    transition: transform 0.2s ease;
+  }
+  .switch.on::after { transform: translateX(18px); }
+
+  /* Decode chips */
+  .decode-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    border: 1px solid var(--ink);
+    cursor: pointer;
+    background: var(--paper);
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .chip.active { background: var(--ink); color: var(--paper); }
+
+  .chip-detail {
+    margin-top: 10px;
+    font-size: 13px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ink);
+    background: var(--panel);
+    border-left: 3px solid var(--ink);
+    padding: 12px 16px;
+    display: none;
+  }
+  .chip-detail.show { display: block; }
+
+  /* Closing */
+  .closer {
+    margin-top: 36px;
+    font-family: 'Source Serif 4', serif;
+    font-style: italic;
+    font-size: 19px;
+    line-height: 1.4;
+    border-top: 2px solid var(--ink);
+    padding-top: 20px;
+  }
+
+  .meta {
+    margin-top: 30px;
+    font-size: 10px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+
+  @media (max-width: 480px) {
+    .bar { width: 24px; }
+    .bar-replication { width: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="kicker">Decoded — not decorated / Fig. 01</div>
+  <h1>The Empathy Effect</h1>
+  <p class="hook">Doctors were grouped by how empathetic and understanding they scored on a test. Researchers then checked: did their patients' health actually turn out differently? Tap below to find out.</p>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span>Trial Record — Parma, Italy</span>
+      <span id="unitLabel">Serious problems / 1,000 patients</span>
+    </div>
+
+    <div class="stage-plot">
+      <div class="axis-line"></div>
+      <div class="bars-row" id="barsRow">
+        <div class="bar-unit" data-tier="low" data-val="6.5">
+          <div class="bar-stack">
+            <div class="bar" data-target="94"></div>
+            <div class="bar-replication" data-target="70"></div>
+          </div>
+          <div class="bar-label">Low empathy</div>
+        </div>
+        <div class="bar-unit" data-tier="mod" data-val="7.1">
+          <div class="bar-stack">
+            <div class="bar" data-target="103"></div>
+            <div class="bar-replication" data-target="74"></div>
+          </div>
+          <div class="bar-label">Moderate empathy</div>
+        </div>
+        <div class="bar-unit" data-tier="high" data-val="4.0">
+          <div class="bar-stack">
+            <div class="bar" data-target="58"></div>
+            <div class="bar-replication" data-target="72"></div>
+          </div>
+          <div class="bar-label">High empathy</div>
+        </div>
+      </div>
+
+      <div class="gate" id="gate">
+        <div class="gate-q">Guess: does how empathetic a doctor is actually change a patient's health?</div>
+        <div class="gate-btns">
+          <button class="gate-btn" data-guess="yes">Yes, it makes a difference</button>
+          <button class="gate-btn" data-guess="no">No, it doesn't really matter</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout" id="callout">Tap a bar to see the numbers →</div>
+
+    <div class="toggle-strip">
+      <span class="toggle-text">See if a repeat study found the same thing</span>
+      <div class="switch" id="repToggle"></div>
+    </div>
+  </div>
+
+  <div class="decode-row" id="decodeRow">
+    <div class="chip" data-chip="system">Where it happened</div>
+    <div class="chip" data-chip="sample">Who took part</div>
+    <div class="chip" data-chip="instrument">How "empathy" was measured</div>
+  </div>
+  <div class="chip-detail" id="chipDetail"></div>
+
+  <div class="closer" id="closer" style="display:none;">Doctors in both studies had more time with each patient than many doctors in Pakistan get today. What might these numbers look like with just a few rushed minutes per visit?</div>
+
+  <div class="meta">
+    SOURCES — Del Canale et al., Academic Medicine, 2012 (solid bars) · Chaitoff et al., J Gen Intern Med, 2019 (failed replication, hatched overlay)
+  </div>
+</div>
+
+<script>
+  const gate = document.getElementById('gate');
+  const callout = document.getElementById('callout');
+  const barsRow = document.getElementById('barsRow');
+  const closer = document.getElementById('closer');
+  let animated = false;
+
+  function animateBars() {
+    if (animated) return;
+    animated = true;
+    document.querySelectorAll('.bar').forEach((bar, i) => {
+      setTimeout(() => { bar.style.height = bar.dataset.target + 'px'; }, i * 150);
+    });
+  }
+
+  document.querySelectorAll('.gate-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const guess = btn.dataset.guess;
+      gate.classList.add('hidden');
+      animateBars();
+      callout.innerHTML = guess === 'yes'
+        ? 'Good instinct — <span class="accent">tap a bar</span> to see by how much.'
+        : 'Actually, it did make a difference — <span class="accent">tap a bar</span> to see by how much.';
+      closer.style.display = 'block';
+    });
+  });
+
+  document.querySelectorAll('.bar-unit').forEach(unit => {
+    unit.addEventListener('click', () => {
+      const val = unit.dataset.val;
+      const tier = unit.dataset.tier;
+      const tierName = tier === 'low' ? 'Doctors who scored low on empathy' : tier === 'mod' ? 'Doctors who scored moderate on empathy' : 'Doctors who scored high on empathy';
+      callout.innerHTML = `<span class="accent">${tierName}:</span>&nbsp; ${val} serious health problems per 1,000 patients.`;
+    });
+  });
+
+  const repToggle = document.getElementById('repToggle');
+  const unitLabel = document.getElementById('unitLabel');
+  repToggle.addEventListener('click', () => {
+    const isOn = repToggle.classList.toggle('on');
+    document.querySelectorAll('.bar-replication').forEach(b => b.classList.toggle('show', isOn));
+    if (isOn) {
+      callout.innerHTML = '<span class="accent rep">A repeat study:</span>&nbsp; found no real difference between the groups at all.';
+    }
+  });
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const key = chip.dataset.chip;
+      const active = chip.classList.contains('active');
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      const detail = document.getElementById('chipDetail');
+      if (active) {
+        detail.classList.remove('show');
+        return;
+      }
+      chip.classList.add('active');
+      const texts = {
+        system: 'The original study happened in Italy, where doctor visits and healthcare work differently than in the country where the repeat study took place.',
+        sample: 'Doctors chose to take part rather than being picked at random — so the more empathetic doctors may have been more likely to sign up in the first place.',
+        instrument: 'Empathy was measured with a written test, not by watching doctors with real patients — and a test score doesn\'t always capture the real thing.'
+      };
+      detail.textContent = texts[key];
+      detail.classList.add('show');
+    });
+  });
+</script>
+
+</body>
+</html>
